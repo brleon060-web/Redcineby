@@ -1,0 +1,1246 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="SixtenX">
+    <meta name="theme-color" content="#08080a">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    
+    <title>SixtenX - Filmes e Séries</title>
+
+    <style>
+        :root {
+            --primary-grad: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+            --accent: #2575fc;
+            --bg: #08080a;
+            --card-bg: #16161d;
+            --text-main: #ffffff;
+            --text-dim: #888899;
+            --adult-color: #ff3b3b;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            margin: 0; background: var(--bg); color: var(--text-main);
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            padding-bottom: 80px; overflow-x: hidden; -webkit-font-smoothing: antialiased;
+        }
+
+        /* ── SPLASH SCREEN ── */
+        #splash-screen {
+            position: fixed; inset: 0; background: #08080a; z-index: 9999;
+            display: flex; justify-content: center; align-items: center;
+            transition: opacity 0.5s ease-out, visibility 0.5s;
+        }
+        .splash-logo {
+            font-size: 3.5rem; font-weight: 900; letter-spacing: -1px;
+            background: var(--primary-grad); -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            animation: pulseLogo 1.5s infinite alternate;
+        }
+        @keyframes pulseLogo {
+            0% { transform: scale(0.95); opacity: 0.8; filter: drop-shadow(0 0 10px rgba(37, 117, 252, 0.5)); }
+            100% { transform: scale(1.05); opacity: 1; filter: drop-shadow(0 0 30px rgba(37, 117, 252, 0.9)); }
+        }
+
+        /* ── TELA DE BEM-VINDO (QUEM ESTÁ ASSISTINDO?) ── */
+        #welcome-gate {
+            position: fixed; inset: 0; background: var(--bg); z-index: 7500;
+            display: none; flex-direction: column; align-items: center; justify-content: center;
+            transition: opacity 0.5s ease;
+        }
+        #welcome-gate h2 { font-size: 2rem; margin-bottom: 40px; font-weight: 500; color: #fff; text-align: center;}
+        #welcome-gate h2::before { display: none; }
+        .welcome-profiles { display: flex; gap: 30px; justify-content: center; flex-wrap: wrap;}
+        .profile-card { display: flex; flex-direction: column; align-items: center; cursor: pointer; transition: transform 0.3s;}
+        .profile-card:hover { transform: scale(1.1); }
+        .profile-card .avatar { width: 120px; height: 120px; border-radius: 12px; background: var(--primary-grad); display: flex; align-items: center; justify-content: center; font-size: 50px; margin-bottom: 15px; border: 3px solid transparent; transition: border 0.3s; overflow: hidden; }
+        .profile-card:hover .avatar { border-color: #fff; }
+        .profile-card .name { color: #888; font-size: 18px; transition: color 0.3s; }
+        .profile-card:hover .name { color: #fff; font-weight: bold; }
+
+        /* ── TELAS DE MODAL (LOGIN E PIN) ── */
+        .modal-overlay {
+            position: fixed; inset: 0; background: rgba(0, 0, 0, 0.9); backdrop-filter: blur(10px);
+            display: none; justify-content: center; align-items: center; z-index: 8000; animation: fadeIn 0.3s ease;
+        }
+        .login-card {
+            background: var(--card-bg); padding: 40px 30px; border-radius: 16px; width: 90%; max-width: 380px; text-align: center; border: 1px solid #2a2a35; box-shadow: 0 15px 40px rgba(0,0,0,0.8); max-height: 90vh; overflow-y: auto;
+        }
+        .login-card::-webkit-scrollbar { display: none; }
+        .login-card h1 { background: var(--primary-grad); -webkit-background-clip: text; -webkit-text-fill-color: transparent; font-weight: 800; font-size: 2.5rem; margin-bottom: 5px; margin-top: 0;}
+        .login-card p { font-size: 13px; color: #aaa; margin-bottom: 20px; line-height: 1.5;}
+        .login-card input { width: 100%; padding: 14px; margin-bottom: 15px; background: #000; border: 1px solid #333; color: white; border-radius: 8px; outline: none; transition: border 0.3s;}
+        .login-card input:focus { border-color: var(--accent); }
+        .login-card input.pin-input:focus { border-color: var(--adult-color); }
+        .btn-entrar { width: 100%; padding: 14px; background: var(--primary-grad); border: none; color: white; font-weight: bold; border-radius: 8px; cursor: pointer; transition: transform 0.2s;}
+        .btn-entrar:active { transform: scale(0.95); }
+        .btn-adulto { background: var(--adult-color); margin-top: 10px;}
+        .btn-fechar-login { background: transparent; border: none; color: #666; cursor: pointer; font-size: 13px; margin-top: 15px; width: 100%; padding: 10px; transition: color 0.3s;}
+        .btn-fechar-login:hover { color: #fff; }
+
+        /* HEADER E MENU */
+        .header {
+            position: fixed; top: 0; left: 0; width: 100%;
+            background: linear-gradient(to bottom, rgba(0,0,0,0.9) 0%, transparent 100%);
+            z-index: 1000; padding: 15px 20px; border-bottom: 1px solid transparent; transition: all 0.4s ease;
+        }
+        .header.scrolled {
+            background: rgba(8, 8, 10, 0.95); backdrop-filter: blur(20px); border-bottom: 1px solid rgba(255,255,255,0.05); padding: 10px 20px;
+        }
+        .header-row { display: flex; align-items: center; justify-content: space-between; max-width: 1600px; margin: 0 auto; gap: 15px; }
+        .logo { background: var(--primary-grad); -webkit-background-clip: text; -webkit-text-fill-color: transparent; font-weight: 800; font-size: 22px; text-shadow: 0 2px 10px rgba(0,0,0,0.5);}
+        .busca-container { flex: 1; max-width: 400px; position: relative;}
+        .busca-container input { width: 100%; padding: 10px 15px 10px 35px; border-radius: 25px; border: 1px solid rgba(255,255,255,0.2); background: rgba(0,0,0,0.3); backdrop-filter: blur(5px); color: white; font-size: 14px; outline: none; transition: all 0.3s;}
+        .busca-container input:focus { border-color: var(--accent); background: #12121a; }
+        .busca-container::before { content: '🔍'; position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-size: 12px; opacity: 0.8; }
+
+        /* TAB BAR */
+        .tab-bar {
+            position: fixed; bottom: 0; left: 0; width: 100%; height: 70px; padding-bottom: env(safe-area-inset-bottom);
+            background: rgba(10, 10, 14, 0.9); backdrop-filter: blur(20px);
+            display: flex; justify-content: space-around; align-items: center; border-top: 1px solid rgba(255, 255, 255, 0.05); z-index: 1000;
+        }
+        .tab-item {
+            background: none; border: none; color: var(--text-dim); font-size: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+            cursor: pointer; flex: 1; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); padding: 5px 0; gap: 4px; font-weight: 500;
+        }
+        .tab-item span { font-size: 20px; transition: transform 0.3s, color 0.3s; }
+        .tab-item.active { color: #fff; }
+        .tab-item.active span { transform: translateY(-3px); color: var(--accent); }
+
+        /* HERO BANNER */
+        .hero-container { position: relative; width: 100%; height: 70vh; min-height: 500px; margin-bottom: -20px; background: #111; overflow: hidden; }
+        .hero-banner { width: 100%; height: 100%; background-size: cover; background-position: center top; transition: background-image 0.5s ease; }
+        .hero-overlay {
+            position: absolute; inset: 0;
+            background: linear-gradient(to top, var(--bg) 0%, rgba(8,8,10,0.5) 40%, transparent 100%),
+                        linear-gradient(to right, rgba(8,8,10,0.9) 0%, rgba(8,8,10,0.2) 60%, transparent 100%);
+        }
+        .hero-content { position: absolute; bottom: 15%; left: 5%; right: 5%; max-width: 600px; z-index: 10; animation: fadeIn 1s ease; }
+        .hero-title { font-size: 2.5rem; margin: 0 0 10px 0; text-shadow: 0 2px 20px rgba(0,0,0,0.8); line-height: 1.1; }
+        .hero-desc { font-size: 14px; color: #ddd; line-height: 1.5; margin-bottom: 20px; text-shadow: 0 2px 10px rgba(0,0,0,0.8); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;}
+        .hero-buttons { display: flex; gap: 15px; }
+        .btn-hero { padding: 12px 24px; font-weight: bold; border-radius: 8px; cursor: pointer; border: none; font-size: 16px; display: flex; align-items: center; gap: 8px; transition: transform 0.2s, background 0.3s; }
+        .btn-hero:active { transform: scale(0.95); }
+        .btn-hero.btn-play { background: #fff; color: #000; }
+        .btn-hero.btn-play:hover { background: #e6e6e6; }
+        .btn-hero.btn-info { background: rgba(109, 109, 110, 0.7); color: white; backdrop-filter: blur(5px); }
+        .btn-hero.btn-info:hover { background: rgba(109, 109, 110, 0.9); }
+
+        /* GRID E CONTEÚDO */
+        .content { padding: 0 0 40px 0; max-width: 1600px; margin: 0 auto; position: relative; z-index: 2;}
+        .page { display: none; animation: fadeIn 0.4s ease;}
+        .active-page { display: block; }
+        .page-padded { padding-top: 100px; } 
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px);} to { opacity: 1; transform: translateY(0);} }
+        .grid-section { padding: 0 4%; }
+        h2 { font-size: 18px; margin: 30px 0 15px 0; font-weight: 600; color: #fff; display: flex; align-items: center; gap: 8px;}
+        .linha-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 12px; margin-bottom: 40px;}
+        .item { aspect-ratio: 2/3; cursor: pointer; border-radius: 8px; overflow: hidden; background: var(--card-bg); transition: transform 0.3s; position: relative; box-shadow: 0 4px 10px rgba(0,0,0,0.5);}
+        .item:hover { transform: scale(1.05); z-index: 5; border: 2px solid rgba(255,255,255,0.8); }
+        .item img { width: 100%; height: 100%; object-fit: cover; }
+        .info-hover { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.85); color: white; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 10px; text-align: center; opacity: 0; transition: opacity 0.3s ease; }
+        .item:hover .info-hover { opacity: 1; }
+        .info-hover h3 { margin: 0 0 8px 0; font-size: 13px; font-weight: bold; color: #fff; }
+        .info-hover p { margin: 3px 0; font-size: 11px; color: #ccc; }
+        .info-hover .rating { color: #ffd700; font-weight: bold; font-size: 12px;}
+
+        /* CONFIGURAÇÕES PERFIL E AVATAR */
+        .profile-avatar { width: 80px; height: 80px; background: var(--primary-grad); border-radius: 50%; margin: 0 auto 15px; display: flex; align-items: center; justify-content: center; font-size: 35px; overflow: hidden; border: 2px solid #2a2a35;}
+        .profile-tag { background: rgba(37, 117, 252, 0.2); color: var(--accent); padding: 5px 12px; border-radius: 15px; font-size: 12px; font-weight: bold; display: inline-block; margin-bottom: 25px;}
+        .action-list { display: flex; flex-direction: column; gap: 10px;}
+        .action-btn { background: #12121a; border: 1px solid #2a2a35; padding: 15px; border-radius: 8px; color: white; display: flex; justify-content: space-between; align-items: center; cursor: pointer; transition: all 0.2s;}
+        .action-btn:hover { background: #1a1a25; border-color: #444;}
+        .action-btn.danger { color: #ff3b3b; border-color: rgba(255,59,59,0.3); background: rgba(255,59,59,0.05);}
+        .avatar-choice { width: 70px; height: 70px; border-radius: 50%; object-fit: cover; border: 2px solid transparent; cursor: pointer; transition: all 0.3s; flex-shrink: 0; }
+        .avatar-choice.selected { border-color: var(--accent); transform: scale(1.1); box-shadow: 0 0 15px var(--accent); }
+        .profile-section { background: rgba(255,255,255,0.02); border-radius: 12px; padding: 20px; text-align: left; margin: 15px 0; border: 1px solid rgba(255,255,255,0.05);}
+        .profile-section h3 { margin: 0 0 15px 0; font-size: 14px; color: var(--accent); text-transform: uppercase; letter-spacing: 1px;}
+
+        /* TOGGLE SWITCH NO PERFIL */
+        .toggle-wrapper { display: flex; align-items: center; justify-content: space-between; cursor: pointer; width: 100%;}
+        .toggle-switch { position: relative; display: inline-block; width: 50px; height: 26px; flex-shrink: 0;}
+        .toggle-switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: #1a1a25; border: 1px solid #333; transition: .4s; border-radius: 26px; }
+        .slider:before { position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px; background-color: #aaa; transition: .4s; border-radius: 50%; }
+        .toggle-switch input:checked + .slider { background-color: var(--adult-color); border-color: var(--adult-color);}
+        .toggle-switch input:checked + .slider:before { transform: translateX(24px); background-color: white;}
+        .settings-text { color: #fff; font-size: 14px; line-height: 1.4;}
+        .settings-text span { color: #aaa; font-size: 12px; display: block;}
+
+        /* FRANQUIAS E CURIOSIDADES */
+        .filtros-wrapper { padding: 0 4%; position: relative; z-index: 10; margin-top: -15px; } 
+        .filtros-container { display: flex; gap: 10px; overflow-x: auto; padding: 10px 0 20px 0; margin-bottom: 10px; scroll-behavior: smooth; }
+        .filtros-container::-webkit-scrollbar { display: none; }
+        .filtro-pill { background: rgba(20,20,25,0.8); backdrop-filter: blur(10px); color: #ccc; padding: 10px 20px; border-radius: 25px; font-size: 14px; white-space: nowrap; cursor: pointer; transition: all .3s; border: 1px solid rgba(255,255,255,0.1); box-shadow: 0 4px 10px rgba(0,0,0,0.3); }
+        .filtro-pill.ativo { background: var(--text-main); color: #000; font-weight: 600; border-color: transparent;}
+        .franquia-info-box { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.05); border-radius: 16px; padding: 25px; margin: 20px 4%; box-shadow: 0 10px 30px rgba(0,0,0,0.5); backdrop-filter: blur(10px); }
+        .franquia-intro { font-size: 15px; line-height: 1.6; color: #ddd; margin-bottom: 15px;}
+        .franquia-curiosidades h3 { color: var(--accent); margin-bottom: 10px; font-size: 15px;}
+        .franquia-curiosidades ul { padding-left: 20px; color: #ccc; font-size: 13px; line-height: 1.5; margin: 0;}
+        .franquia-curiosidades li { margin-bottom: 8px;}
+
+        /* MODAL DETALHES */
+        #detalhesModal { position: fixed; inset: 0; background: rgba(8, 8, 10, 0.95); z-index: 5500; display: none; overflow-y: auto; padding: 20px; backdrop-filter: blur(15px); animation: fadeIn 0.3s ease; }
+        .detalhes-container { max-width: 900px; margin: 40px auto; display: flex; gap: 30px; flex-wrap: wrap; background: var(--card-bg); padding: 30px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.05); box-shadow: 0 20px 50px rgba(0,0,0,0.8); position: relative; }
+        .btn-fechar-detalhes { position: absolute; top: 15px; right: 20px; background: rgba(255,255,255,0.1); border: none; border-radius: 50%; width: 35px; height: 35px; color: white; font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+        .detalhes-poster { width: 100%; max-width: 280px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); object-fit: cover;}
+        .detalhes-info { flex: 1; min-width: 300px; }
+        .detalhes-info h1 { margin: 0 0 10px 0; font-size: 2.2rem; }
+        .detalhes-meta { display: flex; gap: 15px; align-items: center; color: var(--text-dim); font-size: 14px; margin-bottom: 20px; flex-wrap: wrap;}
+        .detalhes-sinopse { font-size: 15px; line-height: 1.6; color: #ddd; margin-bottom: 25px; }
+        .action-buttons { display: flex; gap: 10px; margin-bottom: 25px; flex-wrap: wrap;}
+        .btn-assistir { background: var(--primary-grad); border: none; padding: 15px 35px; color: white; font-weight: bold; font-size: 16px; border-radius: 30px; cursor: pointer; display: inline-flex; align-items: center; gap: 10px;}
+        .btn-lista { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); padding: 15px 25px; color: white; font-weight: bold; border-radius: 30px; cursor: pointer;}
+        .btn-lista.na-lista { background: rgba(10, 143, 8, 0.2); border-color: #0a8f08; color: #fff;}
+        .cast-container { margin-top: 30px; width: 100%; border-top: 1px solid rgba(255,255,255,0.05); padding-top: 20px;}
+        .cast-list { display: flex; gap: 15px; overflow-x: auto; padding-bottom: 10px; }
+        .cast-item { text-align: center; width: 90px; flex-shrink: 0; }
+        .cast-item img { width: 70px; height: 70px; border-radius: 50%; object-fit: cover; margin-bottom: 8px;}
+        .cast-item p { margin: 0; font-size: 12px; }
+
+        #playerModal { position: fixed; inset: 0; background: #000; z-index: 6000; display: none; flex-direction: column; }
+        .modal-nav { padding: 15px; background: #0a0a0f; border-bottom: 1px solid #1a1a25; display: flex; justify-content: space-between; align-items: center; }
+        .btn-voltar { background: rgba(255,255,255,0.1); border: none; color: white; padding: 8px 15px; border-radius: 20px; cursor: pointer;}
+        .modal-body { display: flex; flex-direction: column; flex: 1; overflow: hidden; background: #000;}
+        #playerIframe { width: 100%; aspect-ratio: 16/9; max-height: 100vh; border: none;}
+        .controles-tv { padding: 20px; overflow-y: auto; width: 100%; background: #0a0a0f; flex: 1; display: none;}
+        .ep-card { background: #1a1a25; padding: 15px; margin-bottom: 10px; border-radius: 8px; font-size: 14px; cursor: pointer; border-left: 4px solid transparent;}
+        .ep-card.ativo { border-left-color: var(--accent); background: #20202e; font-weight: bold;}
+
+        /* MEDIA QUERIES */
+        @media (min-width: 1024px) {
+            .hero-container { height: 85vh; }
+            .hero-title { font-size: 4rem; max-width: 800px; }
+            .hero-desc { font-size: 18px; max-width: 700px; }
+            .linha-grid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 15px;}
+            .header { padding: 15px 40px; }
+            .header.scrolled { padding: 10px 40px; }
+            .header-row { display: grid; grid-template-columns: auto auto auto; align-items: center; justify-content: space-between; }
+            .busca-container { width: 300px; flex: none;}
+            .tab-bar { position: static; width: auto; height: 46px; padding: 0 6px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.05); border-radius: 25px; gap: 5px; flex-direction: row; margin: 0 20px; backdrop-filter: none; }
+            .tab-item { flex-direction: row; gap: 8px; font-size: 14px; height: 34px; padding: 0 16px; border-radius: 20px; flex: 0 0 auto; color: #aaa;}
+            .tab-item span { font-size: 16px; }
+            .tab-item.active { background: rgba(255, 255, 255, 0.15); box-shadow: 0 4px 10px rgba(0,0,0,0.2);}
+            .modal-body { flex-direction: row; align-items: stretch; justify-content: flex-start; }
+            #playerIframe { flex: 3; height: 100%; max-height: 100%; aspect-ratio: auto;}
+            .controles-tv { flex: 1; max-width: 400px; border-left: 1px solid #1a1a25; }
+            .detalhes-container { flex-wrap: nowrap; margin-top: 80px;}
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ── ECRÃ DE BEM-VINDO (QUEM ESTÁ A ASSISTIR?) ── -->
+    <div id="welcome-gate">
+        <h2>Quem está assistindo?</h2>
+        <div class="welcome-profiles">
+            <div class="profile-card" onclick="entrarNoCatalogo()">
+                <div class="avatar" id="welcome-avatar">🍿</div>
+                <div class="name" id="welcome-name">Assinante VIP</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── SPLASH SCREEN ── -->
+    <div id="splash-screen">
+        <div class="splash-logo">SixtenX</div>
+    </div>
+
+    <!-- ── MODAL PERFIL E LOGIN ── -->
+    <div id="loginTela" class="modal-overlay">
+        <!-- VISTA: LOGIN -->
+        <div class="login-card" id="form-login-view">
+            <h1>SixtenX</h1>
+            <p>Insira a sua senha VIP para aceder ao conteúdo.</p>
+            <input type="password" id="loginSenha" placeholder="Sua Senha de Acesso">
+            <button class="btn-entrar" onclick="fazerLogin()">ENTRAR E ASSISTIR</button>
+            <button class="btn-fechar-login" onclick="fecharLogin()">← Voltar ao Catálogo</button>
+        </div>
+
+        <!-- VISTA: PERFIL LOGADO -->
+        <div class="login-card" id="form-profile-view" style="display: none; padding: 30px;">
+            <div class="profile-avatar" id="user-avatar-display">🍿</div>
+            <h2 style="margin:0 0 5px 0;" id="user-name-display">Assinante VIP</h2>
+            <div class="profile-tag">Acesso Ativo</div>
+            
+            <div class="action-list">
+                <div class="action-btn" onclick="abrirEditarPerfil()">
+                    <span>✏️ Personalizar Perfil</span>
+                    <span>→</span>
+                </div>
+                
+                <!-- Secção de Configurações +18 embutida no Perfil -->
+                <div class="profile-section">
+                    <h3>⚙️ Definições de Conteúdo</h3>
+                    
+                    <label class="toggle-wrapper" style="margin-bottom: 15px;">
+                        <div class="settings-text" style="flex:1;">
+                            Modo Explícito Aberto
+                            <span style="color:#aaa; font-size:11px;">Mostrar +18 nas abas normais.</span>
+                        </div>
+                        <div class="toggle-switch">
+                            <input type="checkbox" id="toggleAdultFeed" onchange="salvarConfigAdulto(this.checked)">
+                            <span class="slider"></span>
+                        </div>
+                    </label>
+
+                    <div class="action-btn" onclick="mostrarTrocarPinNoPerfil()" style="background: transparent; border-color: rgba(255,255,255,0.2); padding: 10px;">
+                        <span>🔒 Alterar PIN Parental</span>
+                        <span>→</span>
+                    </div>
+                </div>
+
+                <div class="action-btn" onclick="fecharLogin(); mudarAba('lista');">
+                    <span>⭐ A Minha Lista</span>
+                    <span>→</span>
+                </div>
+                
+                <div class="action-btn" onclick="fecharLogin(); tentarAbaAdulto();" style="border-color: rgba(255,59,59,0.3); background: rgba(255,59,59,0.05);">
+                    <span style="color: #ff3b3b;">🔞 Área Restrita +18</span>
+                    <span>→</span>
+                </div>
+                
+                <!-- Botão de Suporte atualizado para E-mail -->
+                <a class="action-btn" href="mailto:suporte@sixtenx.com?subject=Ajuda%20com%20o%20SixtenX" style="text-decoration: none;">
+                    <span>✉️ Suporte por E-mail</span>
+                    <span>→</span>
+                </a>
+                
+                <div class="action-btn danger" onclick="fazerLogout()">
+                    <span>Sair da Conta</span>
+                    <span>🚪</span>
+                </div>
+            </div>
+            <button class="btn-fechar-login" onclick="fecharLogin()">← Fechar</button>
+        </div>
+
+        <!-- VISTA: EDITAR PERFIL -->
+        <div class="login-card" id="form-profile-edit" style="display: none; padding: 30px;">
+            <h2 style="margin:0 0 15px 0;">Escolha o seu Avatar</h2>
+            <div id="avatar-list" style="display: flex; gap: 15px; overflow-x: auto; padding-bottom: 15px; margin-bottom: 20px;">
+                <!-- Avatares gerados pela API do TMDB aqui -->
+            </div>
+            <p style="margin-bottom: 10px;">Como quer ser chamado?</p>
+            <input type="text" id="input-nome-perfil" placeholder="O seu Nome" style="text-align: center;">
+            <button class="btn-entrar" onclick="salvarPerfil()">Guardar Alterações</button>
+            <button class="btn-fechar-login" onclick="voltarParaPerfil()">Cancelar</button>
+        </div>
+    </div>
+
+    <!-- ── TELA DE CONTROLE PARENTAL (PIN) ── -->
+    <div id="pinTela" class="modal-overlay">
+        <!-- Formulário de Desbloqueio -->
+        <div class="login-card" id="form-pin-entrar">
+            <h1 style="background: var(--adult-color); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">🔞 Restrito</h1>
+            <p>Conteúdo exclusivo para maiores de 18 anos.<br>Insira o PIN Parental para desbloquear (Padrão: <strong>0000</strong>).</p>
+            <input type="password" id="inputPin" class="pin-input" placeholder="PIN" maxlength="4" style="text-align:center; font-size:24px; letter-spacing:10px;">
+            <button class="btn-entrar btn-adulto" onclick="verificarPin()">DESBLOQUEAR ACESSO</button>
+            <button class="btn-fechar-login" onclick="fecharPinTela()">Cancelar</button>
+        </div>
+        <!-- Formulário para Trocar PIN -->
+        <div class="login-card" id="form-pin-trocar" style="display:none;">
+            <h1 style="font-size: 1.8rem; background: var(--adult-color); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Alterar PIN</h1>
+            <p>Digite o PIN atual e escolha uma nova combinação de segurança.</p>
+            <input type="password" id="pinAtual" class="pin-input" placeholder="PIN Atual" maxlength="4" style="text-align:center; letter-spacing:5px;">
+            <input type="password" id="pinNovo" class="pin-input" placeholder="Novo PIN" maxlength="4" style="text-align:center; letter-spacing:5px;">
+            <button class="btn-entrar btn-adulto" onclick="salvarNovoPin()">SALVAR NOVO PIN</button>
+            <button class="btn-fechar-login" onclick="voltarPinEntrar()">Cancelar / Voltar</button>
+        </div>
+    </div>
+
+    <!-- ── MODAL DETALHES ── -->
+    <div id="detalhesModal">
+        <div class="detalhes-container">
+            <button class="btn-fechar-detalhes" onclick="fecharDetalhes()">✕</button>
+            <img id="det-poster" class="detalhes-poster" src="" alt="Poster">
+            <div class="detalhes-info">
+                <h1 id="det-titulo">Carregando...</h1>
+                <div class="detalhes-meta">
+                    <span id="det-ano">...</span> • <span id="det-duracao">...</span> • 
+                    <span id="det-rating" style="color: #ffd700; font-weight: bold;">...</span>
+                    <span id="det-classificacao" class="age-rating" style="display: none;">...</span>
+                </div>
+                <div class="detalhes-meta" id="det-generos" style="color: var(--accent); font-weight: 500; margin-top: -10px;"></div>
+                <p class="detalhes-sinopse" id="det-sinopse"></p>
+                <div class="action-buttons">
+                    <button class="btn-assistir" id="btn-play-action">▶ Assistir</button>
+                    <button class="btn-lista" id="btn-lista-action" onclick="toggleMinhaLista()">➕ Minha Lista</button>
+                </div>
+                <div class="cast-container">
+                    <h3>Elenco Principal</h3>
+                    <div class="cast-list" id="det-elenco"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── CONTEÚDO PRINCIPAL ── -->
+    <div id="siteConteudo">
+        
+        <div class="header">
+            <div class="header-row">
+                <div class="logo">SixtenX</div>
+                <nav class="tab-bar">
+                    <button class="tab-item active" id="tab-filmes" onclick="mudarAba('movie')"><span>🎬</span>Filmes</button>
+                    <button class="tab-item" id="tab-series" onclick="mudarAba('tv')"><span>📺</span>Séries</button>
+                    <button class="tab-item" id="tab-animes" onclick="mudarAba('animes')"><span>⛩️</span>Animes</button>
+                    <button class="tab-item" id="tab-franquias" onclick="mudarAba('franquias')"><span>🦸‍♂️</span>Franquias</button>
+                    <button class="tab-item" id="btn-auth-nav" onclick="abrirPerfilOuLogin()"><span>👤</span>Perfil</button>
+                </nav>
+                <div class="busca-container">
+                    <input type="text" id="inputBusca" placeholder="Pesquisar títulos..." onkeyup="fazerBusca(this.value)">
+                </div>
+            </div>
+        </div>
+
+        <div class="content">
+            
+            <div id="page-busca" class="page page-padded">
+                <div class="grid-section">
+                    <h2>Resultados da Pesquisa</h2>
+                    <div class="linha-grid" id="container-busca"></div>
+                </div>
+            </div>
+            
+            <div id="page-filmes" class="page active-page">
+                <div id="hero-filmes"></div> 
+                <div class="grid-section">
+                    <h2>Em Destaque (Populares)</h2>
+                    <div class="linha-grid" id="container-filmes-populares"></div>
+                    <h2>Maiores Notas (Aclamados)</h2>
+                    <div class="linha-grid" id="container-filmes-top"></div>
+                </div>
+            </div>
+            
+            <div id="page-series" class="page">
+                <div id="hero-series"></div> 
+                <div class="grid-section">
+                    <h2>Séries Populares</h2>
+                    <div class="linha-grid" id="container-series-populares"></div>
+                    <h2>Maiores Notas (Aclamadas)</h2>
+                    <div class="linha-grid" id="container-series-top"></div>
+                </div>
+            </div>
+
+            <div id="page-animes" class="page">
+                <div id="hero-animes"></div> 
+                <div class="grid-section">
+                    <h2>Animes Populares</h2>
+                    <div class="linha-grid" id="container-animes-populares"></div>
+                    <h2>Aclamados pela Crítica</h2>
+                    <div class="linha-grid" id="container-animes-top"></div>
+                </div>
+            </div>
+
+            <!-- ABA +18 -->
+            <div id="page-adulto" class="page page-padded">
+                <div class="grid-section">
+                    <h2 style="color: var(--adult-color); font-size: 24px; margin-top: 0;">Catálogo Exclusivo +18</h2>
+                    <p style="color: #aaa; margin-bottom: 30px;">Acesso restrito autorizado. Bom entretenimento.</p>
+
+                    <h2 style="color: var(--adult-color);">Filmes (Classificação 18 Anos)</h2>
+                    <div class="linha-grid" id="container-adulto-filmes"></div>
+                    <h2 style="color: var(--adult-color);">Séries (Classificação 18 Anos)</h2>
+                    <div class="linha-grid" id="container-adulto-series"></div>
+                </div>
+            </div>
+
+            <div id="page-franquias" class="page">
+                <div id="hero-franquias"></div> 
+                <div class="filtros-wrapper">
+                    <div class="filtros-container" id="filtrosFranquias"></div>
+                </div>
+                <!-- Secção de Curiosidades -->
+                <div id="franquia-info-box" class="franquia-info-box" style="display:none;"></div>
+
+                <div class="grid-section">
+                    <h2>Catálogo da Franquia</h2>
+                    <div class="linha-grid" id="container-franquias"></div>
+                </div>
+            </div>
+
+            <div id="page-lista" class="page page-padded">
+                <div class="grid-section">
+                    <h2>⏳ Continuar Assistindo</h2>
+                    <div class="linha-grid" id="container-historico"></div>
+                    <h2>⭐ A Minha Lista</h2>
+                    <div class="linha-grid" id="container-minha-lista"></div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ── MODAL PLAYER ── -->
+    <div class="modal" id="playerModal">
+        <div class="modal-nav">
+            <button class="btn-voltar" onclick="fecharPlayer()">✕ Voltar</button>
+            <span id="nomeNoPlayer" style="font-size: 14px; font-weight: bold; color: #fff;"></span>
+        </div>
+        <div class="modal-body">
+            <iframe id="playerIframe" allowfullscreen style="display: none;"></iframe>
+            <div class="controles-tv" id="controlesTv">
+                <button class="btn-pular" id="btnProximo" onclick="proximoEp()">PRÓXIMO EPISÓDIO</button>
+                <div id="interfaceSerie">
+                    <select class="seletor-temp" id="selectTemp"></select>
+                    <div id="listaEps"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_KEY = '90e12ff6afaf2c4cf2798ed9c0722c19'; 
+        const SENHA_CODIFICADA = 'TGFyYW5qYQ=='; 
+        
+        let tipoAtual = 'movie';
+        let serieAtual = { id: null, temp: 1, ep: 1, totalEps: 0 };
+        let itemAtualDetalhes = null; 
+        
+        let pendingPlayData = null;
+        let pendingAdultItem = null; 
+        let isAdultUnlocked = false; 
+
+        // Dados estendidos das Franquias com Intro e Curiosidades
+        const FRANQUIAS = [
+            { nome: "Marvel", url: "discover/movie?with_companies=420", intro: "O Universo Cinematográfico Marvel interliga os maiores heróis da Terra em épicas batalhas intergalácticas.", curiosidades: ["Robert Downey Jr. improvisou a fala clássica 'I am Iron Man'.", "O escudo do Capitão América aparece no fundo da oficina do Tony Stark em Iron Man 1."] },
+            { nome: "DC Comics", url: "discover/movie?with_companies=429", intro: "A casa do Superman, Batman e Mulher-Maravilha. Histórias icónicas de deuses entre nós.", curiosidades: ["A cidade de Gotham foi inspirada em Nova Iorque à noite.", "O Coringa de Heath Ledger foi buscar inspiração ao filme 'Laranja Mecânica'."] },
+            { nome: "Star Wars", url: "search/movie?query=Star+Wars", intro: "Há muito tempo, numa galáxia muito distante... A saga épica da família Skywalker e o eterno conflito da Força.", curiosidades: ["O som do sabre de luz foi feito misturando o zumbido de um projetor de cinema antigo.", "Yoda quase foi interpretado por um macaco real usando uma máscara."] },
+            { nome: "Harry Potter", url: "search/movie?query=Harry+Potter", intro: "O Rapaz Que Sobreviveu. Acompanhe a jornada mágica em Hogwarts para derrotar Aquele-Que-Não-Deve-Ser-Nomeado.", curiosidades: ["J.K. Rowling inventou o jogo de Quidditch após uma discussão com o namorado.", "A poção Felix Felicis foi descrita com a cor de ouro derretido."] },
+            { nome: "Senhor dos Anéis", url: "search/movie?query=Lord+of+the+Rings", intro: "Uma jornada mortal pela Terra Média para destruir o Um Anel. O expoente máximo da fantasia épica.", curiosidades: ["Oito membros do elenco formaram uma irmandade real e fizeram tatuagens iguais.", "Christopher Lee (Saruman) era o único do elenco que conheceu J.R.R. Tolkien pessoalmente."] },
+            { nome: "Velozes e Furiosos", url: "search/movie?query=Fast+and+Furious", intro: "Muito mais do que carros. Uma saga sobre família, adrenalina pura e leis da física desafiadas.", curiosidades: ["O primeiro filme foi inspirado num artigo de revista sobre corridas ilegais.", "Paul Walker nem sequer tinha carta de condução quando fez a primeira audição."] },
+            { nome: "Transformers", url: "search/movie?query=Transformers", intro: "Autobots vs Decepticons. Robôs gigantes disfarçados de veículos trazem a sua guerra milenar para a Terra.", curiosidades: ["Peter Cullen faz a voz original do Optimus Prime desde a série animada de 1984.", "Os sons de transformação são tão icónicos que são protegidos por direitos de autor."] },
+            { nome: "Disney", url: "discover/movie?with_companies=2", intro: "A magia da animação e dos contos de fadas. Histórias imortais que marcaram gerações.", curiosidades: ["O famoso Rato Mickey chamava-se inicialmente Mortimer.", "Branca de Neve foi o primeiro filme de animação em longa-metragem da história do cinema."] },
+            { nome: "Pixar", url: "discover/movie?with_companies=3", intro: "Os pioneiros da animação 3D que conseguem emocionar o público com histórias profundas e inesquecíveis.", curiosidades: ["A213 é a sala de aula onde os animadores estudaram, e o código aparece em quase todos os filmes.", "A icónica bola amarela Luxo Jr. aparece escondida na maioria dos filmes do estúdio."] }
+        ];
+
+        // ════════ INICIALIZAÇÃO E BEM-VINDO ════════
+        window.addEventListener('load', () => {
+            if(!localStorage.getItem('cinex_parental_pin')) localStorage.setItem('cinex_parental_pin', '0000');
+            if(!localStorage.getItem('cinex_show_18_in_feeds')) localStorage.setItem('cinex_show_18_in_feeds', 'false');
+            
+            document.getElementById('toggleAdultFeed').checked = (localStorage.getItem('cinex_show_18_in_feeds') === 'true');
+            atualizarDisplayPerfil();
+
+            setTimeout(() => {
+                const splash = document.getElementById('splash-screen');
+                splash.style.opacity = '0';
+                setTimeout(() => {
+                    splash.style.display = 'none';
+                    // Abre a tela de boas-vindas se já estiver logado
+                    if (localStorage.getItem('cinex_logado') === 'true') {
+                        document.getElementById('welcome-gate').style.display = 'flex';
+                    }
+                }, 500);
+            }, 1500);
+        });
+
+        window.addEventListener('scroll', () => {
+            const header = document.querySelector('.header');
+            if (window.scrollY > 50) { header.classList.add('scrolled'); } 
+            else { header.classList.remove('scrolled'); }
+        });
+
+        // Ecrã "Quem está a assistir?"
+        function entrarNoCatalogo() {
+            const gate = document.getElementById('welcome-gate');
+            gate.style.opacity = '0';
+            setTimeout(() => { gate.style.display = 'none'; }, 500);
+        }
+
+        // ════════ SISTEMA DE PERFIL DINÂMICO ════════
+        let userAvatar = localStorage.getItem('cinex_avatar') || '🍿';
+        let userName = localStorage.getItem('cinex_name') || 'Assinante VIP';
+        let avatarTemporario = userAvatar;
+
+        function atualizarDisplayPerfil() {
+            userAvatar = localStorage.getItem('cinex_avatar') || '🍿';
+            userName = localStorage.getItem('cinex_name') || 'Assinante VIP';
+            const isImage = userAvatar.startsWith('http');
+
+            document.getElementById('user-name-display').innerText = userName;
+            document.getElementById('welcome-name').innerText = userName;
+            
+            const avatarDisplay = document.getElementById('user-avatar-display');
+            const welcomeAvatar = document.getElementById('welcome-avatar');
+            
+            if (isImage) {
+                const imgHtml = `<img src="${userAvatar}" style="width:100%; height:100%; object-fit:cover;">`;
+                avatarDisplay.innerHTML = imgHtml;
+                welcomeAvatar.innerHTML = imgHtml;
+            } else {
+                avatarDisplay.innerHTML = userAvatar;
+                welcomeAvatar.innerHTML = userAvatar;
+            }
+        }
+
+        async function abrirEditarPerfil() {
+            document.getElementById('form-profile-view').style.display = 'none';
+            document.getElementById('form-profile-edit').style.display = 'block';
+            document.getElementById('input-nome-perfil').value = userName;
+            avatarTemporario = userAvatar;
+
+            const container = document.getElementById('avatar-list');
+            if (container.innerHTML.trim() === '') {
+                container.innerHTML = '<span style="color:#aaa;">A carregar ícones...</span>';
+                try {
+                    const res = await fetch(`https://api.themoviedb.org/3/person/popular?api_key=${API_KEY}&language=pt-BR&page=1`);
+                    const data = await res.json();
+                    container.innerHTML = '';
+                    
+                    const isEmojiSel = (!userAvatar.startsWith('http')) ? 'selected' : '';
+                    container.innerHTML += `<div class="avatar-choice ${isEmojiSel}" onclick="selecionarAvatar(this, '🍿')" style="background:var(--primary-grad); display:flex; align-items:center; justify-content:center; font-size:30px;">🍿</div>`;
+
+                    data.results.slice(0, 15).forEach(person => {
+                        if (person.profile_path) {
+                            const imgPath = `https://image.tmdb.org/t/p/w200${person.profile_path}`;
+                            const isSel = (imgPath === userAvatar) ? 'selected' : '';
+                            container.innerHTML += `<img src="${imgPath}" class="avatar-choice ${isSel}" onclick="selecionarAvatar(this, '${imgPath}')" title="${person.name}">`;
+                        }
+                    });
+                } catch(e) { container.innerHTML = '<span style="color:#ff3b3b;">Erro ao carregar atores.</span>'; }
+            } else {
+                document.querySelectorAll('.avatar-choice').forEach(el => {
+                    el.classList.remove('selected');
+                    if(el.src === userAvatar || (el.innerText === '🍿' && userAvatar === '🍿')) el.classList.add('selected');
+                });
+            }
+        }
+
+        function selecionarAvatar(element, url) {
+            document.querySelectorAll('.avatar-choice').forEach(el => el.classList.remove('selected'));
+            element.classList.add('selected');
+            avatarTemporario = url;
+        }
+
+        function salvarPerfil() {
+            const novoNome = document.getElementById('input-nome-perfil').value.trim() || 'Assinante VIP';
+            localStorage.setItem('cinex_name', novoNome);
+            localStorage.setItem('cinex_avatar', avatarTemporario);
+            atualizarDisplayPerfil();
+            voltarParaPerfil();
+        }
+
+        function voltarParaPerfil() {
+            document.getElementById('form-profile-edit').style.display = 'none';
+            document.getElementById('form-profile-view').style.display = 'block';
+        }
+        
+        // ════════ LÓGICA DO CONTROLE PARENTAL (+18) E PIN ════════
+        function salvarConfigAdulto(isChecked) {
+            localStorage.setItem('cinex_show_18_in_feeds', isChecked ? 'true' : 'false');
+            alert("A configuração foi alterada! O conteúdo +18 está agora " + (isChecked ? "visível nas abas normais." : "oculto e restrito."));
+        }
+
+        function tentarAbaAdulto() {
+            if(isAdultUnlocked) {
+                mudarAba('adulto');
+            } else {
+                pendingAdultItem = null; 
+                document.getElementById('inputPin').value = '';
+                document.getElementById('pinTela').style.display = 'flex';
+                voltarPinEntrar(); 
+            }
+        }
+
+        function tentarFilmeAdulto(id, tipo, nomeInicial) {
+            pendingAdultItem = { id: id, tipo: tipo, nomeInicial: nomeInicial };
+            document.getElementById('inputPin').value = '';
+            document.getElementById('pinTela').style.display = 'flex';
+            voltarPinEntrar(); 
+        }
+
+        function fecharPinTela() { document.getElementById('pinTela').style.display = 'none'; }
+
+        function verificarPin() {
+            const digitado = document.getElementById('inputPin').value;
+            const pinReal = localStorage.getItem('cinex_parental_pin');
+            
+            if(digitado === pinReal) {
+                isAdultUnlocked = true; 
+                fecharPinTela();
+                fecharLogin(); 
+                
+                if(pendingAdultItem) {
+                    abrirDetalhes(pendingAdultItem.id, pendingAdultItem.tipo, pendingAdultItem.nomeInicial, true);
+                    pendingAdultItem = null;
+                } else {
+                    mudarAba('adulto');
+                }
+            } else { alert("PIN de Segurança incorreto!"); }
+        }
+
+        function mostrarTrocarPin() {
+            document.getElementById('form-pin-entrar').style.display = 'none';
+            document.getElementById('form-pin-trocar').style.display = 'block';
+            document.getElementById('pinAtual').value = '';
+            document.getElementById('pinNovo').value = '';
+        }
+
+        function mostrarTrocarPinNoPerfil() {
+            fecharLogin(); 
+            document.getElementById('pinTela').style.display = 'flex';
+            mostrarTrocarPin();
+        }
+
+        function voltarPinEntrar() {
+            document.getElementById('form-pin-trocar').style.display = 'none';
+            document.getElementById('form-pin-entrar').style.display = 'block';
+            
+            if(document.getElementById('pinTela').style.display === 'flex' && !pendingAdultItem && !isAdultUnlocked) {
+                 fecharPinTela();
+            }
+        }
+
+        function salvarNovoPin() {
+            const atualDigitado = document.getElementById('pinAtual').value;
+            const novoDigitado = document.getElementById('pinNovo').value;
+            const pinReal = localStorage.getItem('cinex_parental_pin');
+
+            if(atualDigitado !== pinReal) return alert("O PIN atual está incorreto.");
+            if(novoDigitado.length !== 4) return alert("O novo PIN deve ter exatamente 4 dígitos numéricos.");
+
+            localStorage.setItem('cinex_parental_pin', novoDigitado);
+            alert("PIN de Segurança atualizado com sucesso!");
+            fecharPinTela();
+        }
+
+        async function obterClassificacao(id, tipo) {
+            try {
+                const res = await fetch(`https://api.themoviedb.org/3/${tipo}/${id}?api_key=${API_KEY}&append_to_response=release_dates,content_ratings`);
+                const data = await res.json();
+                let is18 = false;
+                if (tipo === 'movie' && data.release_dates) {
+                    const us = data.release_dates.results.find(r => r.iso_3166_1 === 'US');
+                    if(us) {
+                        const cert = us.release_dates.find(d => d.certification)?.certification;
+                        if(cert === 'R' || cert === 'NC-17') is18 = true;
+                    }
+                    const br = data.release_dates.results.find(r => r.iso_3166_1 === 'BR');
+                    if(br && br.release_dates.length > 0) {
+                        const cert = br.release_dates.find(d => d.certification)?.certification;
+                        if(cert === '18') is18 = true;
+                    }
+                } else if (tipo === 'tv' && data.content_ratings) {
+                    const us = data.content_ratings.results.find(r => r.iso_3166_1 === 'US');
+                    if(us && us.rating === 'TV-MA') is18 = true;
+                    const br = data.content_ratings.results.find(r => r.iso_3166_1 === 'BR');
+                    if(br && (br.rating === '18' || br.rating === '18 Anos')) is18 = true;
+                }
+                if (data.adult === true) is18 = true;
+                return is18;
+            } catch(e) { return false; }
+        }
+
+        // ════════ LÓGICA DOS HERO BANNERS ════════
+        async function carregarHero(tipo, divId) {
+            try {
+                const show18 = localStorage.getItem('cinex_show_18_in_feeds') === 'true';
+                const path = tipo === 'movie' ? 'trending/movie/day' : 'trending/tv/day';
+                const res = await fetch(`https://api.themoviedb.org/3/${path}?api_key=${API_KEY}&language=pt-BR`);
+                const data = await res.json();
+                
+                let heroItem = null;
+                if (show18) {
+                    heroItem = data.results.find(item => item.backdrop_path);
+                } else {
+                    for (let m of data.results) {
+                        if (!m.backdrop_path) continue;
+                        const is18 = await obterClassificacao(m.id, tipo);
+                        if (!is18) { heroItem = m; break; }
+                    }
+                }
+                if(heroItem) renderizarHtmlHero(heroItem, tipo, divId, '');
+            } catch(e) { console.log("Erro no Hero Banner", e); }
+        }
+
+        async function carregarHeroAnime() {
+            try {
+                const show18 = localStorage.getItem('cinex_show_18_in_feeds') === 'true';
+                const res = await fetch(`https://api.themoviedb.org/3/discover/tv?api_key=${API_KEY}&language=pt-BR&with_genres=16&with_original_language=ja&sort_by=popularity.desc`);
+                const data = await res.json();
+                
+                let heroItem = null;
+                if (show18) {
+                    heroItem = data.results.find(item => item.backdrop_path);
+                } else {
+                    for (let m of data.results) {
+                        if (!m.backdrop_path) continue;
+                        const is18 = await obterClassificacao(m.id, 'tv');
+                        if (!is18) { heroItem = m; break; }
+                    }
+                }
+                if(heroItem) renderizarHtmlHero(heroItem, 'tv', 'hero-animes', 'Mundo Anime');
+            } catch(e) { console.log("Erro no Hero Anime", e); }
+        }
+
+        async function carregarHeroFranquia(urlExtensao, divId, nomeFranquia) {
+            try {
+                const concatChar = urlExtensao.includes('?') ? '&' : '?';
+                const res = await fetch(`https://api.themoviedb.org/3/${urlExtensao}${concatChar}api_key=${API_KEY}&language=pt-BR`);
+                const data = await res.json();
+                const m = data.results.find(item => item.backdrop_path);
+                if(!m) return;
+                renderizarHtmlHero(m, 'movie', divId, `Universo ${nomeFranquia}`);
+            } catch(e) { console.log("Erro no Hero da Franquia", e); }
+        }
+
+        function renderizarHtmlHero(m, tipo, divId, tagExtra) {
+            const imgUrl = `https://image.tmdb.org/t/p/original${m.backdrop_path}`; 
+            const nome = m.title || m.name;
+            const sinopse = m.overview ? (m.overview.length > 200 ? m.overview.substring(0, 200) + '...' : m.overview) : 'Bem-vindo a este universo espetacular.';
+            const nomeEscapado = nome.replace(/'/g, "\\'").replace(/"/g, "&quot;");
+            const tagHtml = tagExtra ? `<h3 style="color: var(--accent); margin-bottom: 5px; text-transform: uppercase; font-size: 14px; font-weight: bold; letter-spacing: 2px;">${tagExtra}</h3>` : '';
+
+            const html = `
+                <div class="hero-container">
+                    <div class="hero-banner" style="background-image: url('${imgUrl}')"></div>
+                    <div class="hero-overlay"></div>
+                    <div class="hero-content">
+                        ${tagHtml}
+                        <h1 class="hero-title">${nome}</h1>
+                        <p class="hero-desc">${sinopse}</p>
+                        <div class="hero-buttons">
+                            <button class="btn-hero btn-play" onclick="abrirDetalhes(${m.id}, '${tipo}', '${nomeEscapado}')">
+                                <span style="font-size:20px;">▶</span> Assistir
+                            </button>
+                            <button class="btn-hero btn-info" onclick="abrirDetalhes(${m.id}, '${tipo}', '${nomeEscapado}')">
+                                <span style="font-size:20px;">ℹ</span> Mais Info
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            document.getElementById(divId).innerHTML = html;
+        }
+
+        // ════════ ABRIR ABA DE DETALHES ════════
+        async function abrirDetalhes(id, tipo, nomeInicial, bypassPinCheck = false) {
+            const modal = document.getElementById('detalhesModal');
+            modal.style.display = 'block';
+            document.getElementById('det-titulo').innerText = "A Processar...";
+            document.getElementById('det-sinopse').innerText = "";
+            document.getElementById('det-elenco').innerHTML = "";
+            document.getElementById('det-classificacao').style.display = 'none';
+            document.getElementById('det-generos').innerText = "";
+            
+            try {
+                const res = await fetch(`https://api.themoviedb.org/3/${tipo}/${id}?api_key=${API_KEY}&language=pt-BR&append_to_response=credits,release_dates,content_ratings`);
+                const data = await res.json();
+                const titulo = data.title || data.name || nomeInicial;
+
+                let classificacao = 'N/I';
+                let isAdultContent = false;
+                
+                if (tipo === 'movie' && data.release_dates && data.release_dates.results) {
+                    const us = data.release_dates.results.find(r => r.iso_3166_1 === 'US');
+                    const usCert = us?.release_dates.find(d => d.certification)?.certification;
+                    if(usCert === 'R' || usCert === 'NC-17') isAdultContent = true;
+
+                    const br = data.release_dates.results.find(r => r.iso_3166_1 === 'BR');
+                    if(br && br.release_dates.length > 0) classificacao = br.release_dates.find(d => d.certification)?.certification || 'N/I';
+                    if(classificacao === '18') isAdultContent = true;
+                } else if (tipo === 'tv' && data.content_ratings && data.content_ratings.results) {
+                    const us = data.content_ratings.results.find(r => r.iso_3166_1 === 'US');
+                    if(us?.rating === 'TV-MA') isAdultContent = true;
+
+                    const br = data.content_ratings.results.find(r => r.iso_3166_1 === 'BR');
+                    if(br && br.rating) classificacao = br.rating;
+                    if(classificacao === '18' || classificacao === '18 Anos') isAdultContent = true;
+                }
+                if(data.adult === true) isAdultContent = true; 
+
+                // PROTEÇÃO
+                if (isAdultContent && !isAdultUnlocked && !bypassPinCheck) {
+                    modal.style.display = 'none'; 
+                    tentarFilmeAdulto(id, tipo, titulo); 
+                    return; 
+                }
+
+                const nota = data.vote_average ? data.vote_average.toFixed(1) : 'N/A';
+                const ano = (data.release_date || data.first_air_date || '').substring(0, 4) || 'N/A';
+                const sinopse = data.overview || "Sinopse não disponível em português.";
+                const generos = data.genres ? data.genres.map(g => g.name).join(', ') : '';
+                const posterPathFull = data.poster_path ? `https://image.tmdb.org/t/p/w500${data.poster_path}` : 'https://via.placeholder.com/300x450?text=Sem+Imagem';
+                
+                itemAtualDetalhes = { id: id, tipo: tipo, nome: titulo, poster_path: data.poster_path, nota: nota, ano: ano };
+                atualizarBotaoLista();
+
+                let duracaoStr = tipo === 'movie' ? (data.runtime ? `${data.runtime} min` : '') : (data.number_of_seasons ? `${data.number_of_seasons} Temp.` : '');
+                let classCor = '#444'; let classCorTxt = '#fff';
+                
+                if(classificacao === 'L') classificacao = 'Livre';
+                if(classificacao === 'Livre') { classCor = '#0a8f08'; } 
+                else if(classificacao === '10') { classCor = '#0f7dc2'; }
+                else if(classificacao === '12') { classCor = '#f2c900'; classCorTxt = '#000';}
+                else if(classificacao === '14') { classCor = '#e65c00'; }
+                else if(classificacao === '16') { classCor = '#d90000'; }
+                else if(classificacao === '18' || classificacao === '18 Anos') { classCor = '#000000'; classificacao = '18'; }
+                else if(isAdultContent) { classCor = '#000000'; classificacao = '18'; } 
+                else { classificacao = 'N/I'; }
+
+                document.getElementById('det-poster').src = posterPathFull;
+                document.getElementById('det-titulo').innerText = titulo;
+                document.getElementById('det-ano').innerText = ano;
+                document.getElementById('det-duracao').innerText = duracaoStr;
+                document.getElementById('det-duracao').style.display = duracaoStr ? 'inline' : 'none';
+                document.getElementById('det-rating').innerText = `⭐ ${nota}`;
+                document.getElementById('det-generos').innerText = generos;
+                document.getElementById('det-sinopse').innerText = sinopse;
+                
+                const ageElem = document.getElementById('det-classificacao');
+                ageElem.innerText = classificacao;
+                ageElem.style.background = classCor;
+                ageElem.style.color = classCorTxt;
+                ageElem.style.display = 'inline-block';
+
+                const elencoContainer = document.getElementById('det-elenco');
+                elencoContainer.innerHTML = '';
+                if(data.credits && data.credits.cast.length > 0) {
+                    data.credits.cast.slice(0, 10).forEach(ator => {
+                        const img = ator.profile_path ? `https://image.tmdb.org/t/p/w200${ator.profile_path}` : 'https://via.placeholder.com/200?text=Ator';
+                        elencoContainer.innerHTML += `<div class="cast-item"><img src="${img}" alt="${ator.name}"><p class="actor-name">${ator.name}</p></div>`;
+                    });
+                } else { elencoContainer.innerHTML = '<p style="color:#aaa; font-size:13px;">Elenco não disponível.</p>'; }
+
+                document.getElementById('btn-play-action').onclick = () => {
+                    fecharDetalhes();
+                    if (localStorage.getItem('cinex_logado') !== 'true') { pendingPlayData = itemAtualDetalhes; abrirLogin(); } 
+                    else { adicionarAoHistorico(itemAtualDetalhes); abrirVOD(id, tipo, titulo); }
+                };
+            } catch (e) { document.getElementById('det-titulo').innerText = "Erro ao carregar."; }
+        }
+
+        function fecharDetalhes() { document.getElementById('detalhesModal').style.display = 'none'; }
+
+        // ════════ SISTEMA DE SENHA VIP E LOGIN ════════
+        function abrirPerfilOuLogin() {
+            if (localStorage.getItem('cinex_logado') === 'true') {
+                document.getElementById('form-login-view').style.display = 'none';
+                document.getElementById('form-profile-edit').style.display = 'none';
+                document.getElementById('form-profile-view').style.display = 'block';
+                document.getElementById('loginTela').style.display = 'flex';
+            } else {
+                abrirLogin();
+            }
+        }
+
+        function abrirLogin() { 
+            document.getElementById('form-profile-view').style.display = 'none';
+            document.getElementById('form-profile-edit').style.display = 'none';
+            document.getElementById('form-login-view').style.display = 'block';
+            document.getElementById('loginTela').style.display = 'flex'; 
+        }
+
+        function fecharLogin() { document.getElementById('loginTela').style.display = 'none'; }
+
+        function fazerLogin() {
+            const senhaDigitada = document.getElementById('loginSenha').value;
+            if(!senhaDigitada) return alert("Por favor, introduza a senha de acesso.");
+
+            if(btoa(senhaDigitada) === SENHA_CODIFICADA) {
+                localStorage.setItem('cinex_logado', 'true');
+                fecharLogin(); 
+                
+                if(pendingPlayData) {
+                    adicionarAoHistorico(pendingPlayData);
+                    abrirVOD(pendingPlayData.id, pendingPlayData.tipo, pendingPlayData.nome);
+                    pendingPlayData = null;
+                } else { 
+                    alert("Acesso VIP ativado! Bom entretenimento."); 
+                    document.getElementById('welcome-gate').style.display = 'flex';
+                }
+            } else { alert("Senha incorreta. Tente novamente."); }
+        }
+
+        function fazerLogout() {
+            if(confirm("Tem a certeza que deseja encerrar o seu acesso?")) {
+                localStorage.removeItem('cinex_logado');
+                fecharLogin();
+                fecharPlayer(); 
+                alert("O seu acesso foi encerrado.");
+                mudarAba('movie'); 
+            }
+        }
+
+        // ════════ NAVEGAÇÃO E TMDB ════════
+        function mudarAba(tipo) {
+            tipoAtual = tipo;
+            document.querySelectorAll('.tab-item').forEach(t => t.classList.remove('active', 'active-adulto'));
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active-page'));
+            window.scrollTo(0, 0);
+
+            const show18 = localStorage.getItem('cinex_show_18_in_feeds') === 'true';
+            
+            const certFilterTV = show18 ? '' : '&certification_country=US&certification.lte=TV-14';
+            const certFilterMovie = show18 ? '' : '&certification_country=US&certification.lte=PG-13';
+
+            if (tipo === 'movie') {
+                document.getElementById('tab-filmes').classList.add('active');
+                document.getElementById('page-filmes').classList.add('active-page');
+                carregarHero('movie', 'hero-filmes');
+                carregarTMDB(show18 ? 'movie/popular' : `discover/movie?sort_by=popularity.desc${certFilterMovie}`, 'container-filmes-populares', 'movie');
+                carregarTMDB(show18 ? 'movie/top_rated' : `discover/movie?sort_by=vote_average.desc&vote_count.gte=1000${certFilterMovie}`, 'container-filmes-top', 'movie');
+            } else if (tipo === 'tv') {
+                document.getElementById('tab-series').classList.add('active');
+                document.getElementById('page-series').classList.add('active-page');
+                carregarHero('tv', 'hero-series');
+                carregarTMDB(show18 ? 'tv/popular' : `discover/tv?sort_by=popularity.desc${certFilterTV}`, 'container-series-populares', 'tv');
+                carregarTMDB(show18 ? 'tv/top_rated' : `discover/tv?sort_by=vote_average.desc&vote_count.gte=1000${certFilterTV}`, 'container-series-top', 'tv');
+            } else if (tipo === 'animes') {
+                document.getElementById('tab-animes').classList.add('active');
+                document.getElementById('page-animes').classList.add('active-page');
+                carregarHeroAnime();
+                // Bloqueia fortemente hentai e ecchi independente da aba +18
+                const animeFilter = show18 ? '' : '&without_keywords=15684,9882,10003';
+                carregarTMDB(`discover/tv?with_genres=16&with_original_language=ja&sort_by=popularity.desc${certFilterTV}${animeFilter}`, 'container-animes-populares', 'tv');
+                carregarTMDB(`discover/tv?with_genres=16&with_original_language=ja&sort_by=vote_average.desc&vote_count.gte=500${certFilterTV}${animeFilter}`, 'container-animes-top', 'tv');
+            } else if (tipo === 'adulto') {
+                document.getElementById('page-adulto').classList.add('active-page');
+                // Adiciona um ecrã sem Hero se for +18 para simplificar a área
+                carregarTMDB(`discover/movie?certification_country=US&certification=R&sort_by=popularity.desc`, 'container-adulto-filmes', 'movie');
+                carregarTMDB(`discover/tv?certification_country=US&certification=TV-MA&sort_by=popularity.desc`, 'container-adulto-series', 'tv');
+            } else if (tipo === 'franquias') {
+                document.getElementById('tab-franquias').classList.add('active');
+                document.getElementById('page-franquias').classList.add('active-page');
+                renderizarAbasFranquias();
+            } else if (tipo === 'lista') {
+                document.getElementById('page-lista').classList.add('active-page');
+                renderizarAbaLista();
+            }
+        }
+
+        function renderizarAbasFranquias(franquiaAtiva = FRANQUIAS[0].nome) {
+            const container = document.getElementById('filtrosFranquias');
+            container.innerHTML = '';
+            FRANQUIAS.forEach(f => {
+                const pill = document.createElement('div');
+                pill.className = 'filtro-pill' + (f.nome === franquiaAtiva ? ' ativo' : '');
+                pill.innerText = f.nome;
+                pill.onclick = () => { renderizarAbasFranquias(f.nome); };
+                container.appendChild(pill);
+            });
+            
+            const franquiaSelecionada = FRANQUIAS.find(f => f.nome === franquiaAtiva);
+            
+            // Renderiza Curiosidades e Introdução
+            const infoBox = document.getElementById('franquia-info-box');
+            let curiosidadesHtml = franquiaSelecionada.curiosidades.map(c => `<li>${c}</li>`).join('');
+            infoBox.innerHTML = `
+                <div class="franquia-intro">${franquiaSelecionada.intro}</div>
+                <div class="franquia-curiosidades">
+                    <h3>💡 Curiosidades do Universo</h3>
+                    <ul>${curiosidadesHtml}</ul>
+                </div>
+            `;
+            infoBox.style.display = 'block';
+
+            carregarHeroFranquia(franquiaSelecionada.url, 'hero-franquias', franquiaSelecionada.nome);
+            carregarTMDB(franquiaSelecionada.url, 'container-franquias', 'movie');
+        }
+
+        async function carregarTMDB(path, divId, tipo) {
+            const container = document.getElementById(divId);
+            container.innerHTML = '<p style="padding:20px">A carregar...</p>';
+            try {
+                const concatChar = path.includes('?') ? '&' : '?';
+                const res = await fetch(`https://api.themoviedb.org/3/${path}${concatChar}api_key=${API_KEY}&language=pt-BR&page=1`);
+                const data = await res.json();
+                container.innerHTML = '';
+                if(!data.results || data.results.length === 0){ container.innerHTML = '<p>Nada encontrado.</p>'; return; }
+                data.results.forEach(m => {
+                    if (!m.poster_path) return;
+                    const mObj = { id: m.id, tipo: m.media_type || tipo, nome: m.title || m.name, poster_path: m.poster_path, nota: m.vote_average ? m.vote_average.toFixed(1) : 'N/A', ano: (m.release_date || m.first_air_date || '').substring(0, 4) || 'N/A' };
+                    container.appendChild(criarCardItemHTML(mObj));
+                });
+            } catch(e) { container.innerHTML = '<p>Erro de conexão.</p>'; }
+        }
+
+        async function fazerBusca(q) {
+            if (q.length < 3) { if (q.length === 0) mudarAba(tipoAtual); return; }
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active-page'));
+            document.getElementById('page-busca').classList.add('active-page');
+            const container = document.getElementById('container-busca');
+            container.innerHTML = '<p style="padding:20px">A pesquisar...</p>';
+            try {
+                const res = await fetch(`https://api.themoviedb.org/3/search/multi?api_key=${API_KEY}&query=${q}&language=pt-BR`);
+                const data = await res.json();
+                container.innerHTML = '';
+                if(data.results.length === 0) container.innerHTML = '<p style="padding:20px">Nada encontrado.</p>';
+                data.results.forEach(m => {
+                    if (m.poster_path && (m.media_type === 'movie' || m.media_type === 'tv')) {
+                        const mObj = { id: m.id, tipo: m.media_type, nome: m.title || m.name, poster_path: m.poster_path, nota: m.vote_average ? m.vote_average.toFixed(1) : 'N/A', ano: (m.release_date || m.first_air_date || '').substring(0, 4) || 'N/A' };
+                        container.appendChild(criarCardItemHTML(mObj));
+                    }
+                });
+            } catch(e) { container.innerHTML = '<p>Erro.</p>'; }
+        }
+
+        // ════════ SISTEMA DE LISTA E HISTÓRICO ════════
+        function getMinhaLista() { return JSON.parse(localStorage.getItem('cinex_minhaLista')) || []; }
+        function getHistorico() { return JSON.parse(localStorage.getItem('cinex_historico')) || []; }
+
+        function toggleMinhaLista() {
+            if(!itemAtualDetalhes) return;
+            let lista = getMinhaLista();
+            const index = lista.findIndex(i => i.id === itemAtualDetalhes.id && i.tipo === itemAtualDetalhes.tipo);
+            if(index > -1) { lista.splice(index, 1); } else { lista.push(itemAtualDetalhes); }
+            localStorage.setItem('cinex_minhaLista', JSON.stringify(lista));
+            atualizarBotaoLista();
+            if(tipoAtual === 'lista') renderizarAbaLista(); 
+        }
+
+        function atualizarBotaoLista() {
+            const btn = document.getElementById('btn-lista-action');
+            if(!itemAtualDetalhes) return;
+            let exists = getMinhaLista().some(i => i.id === itemAtualDetalhes.id && i.tipo === itemAtualDetalhes.tipo);
+            if(exists) { btn.innerHTML = '✔ Rem. da Lista'; btn.classList.add('na-lista'); } 
+            else { btn.innerHTML = '➕ Adicionar à Lista'; btn.classList.remove('na-lista'); }
+        }
+
+        function adicionarAoHistorico(item) {
+            let hist = getHistorico();
+            hist = hist.filter(i => !(i.id === item.id && i.tipo === item.tipo));
+            hist.unshift(item); 
+            if(hist.length > 30) hist.pop(); 
+            localStorage.setItem('cinex_historico', JSON.stringify(hist));
+            if(tipoAtual === 'lista') renderizarAbaLista();
+        }
+
+        function renderizarAbaLista() {
+            const hist = getHistorico(); const lista = getMinhaLista();
+            const contHist = document.getElementById('container-historico');
+            const contLista = document.getElementById('container-minha-lista');
+            contHist.innerHTML = ''; contLista.innerHTML = '';
+            
+            if(hist.length === 0) contHist.innerHTML = '<p style="padding:20px; color:#aaa;">Nenhum título assistido recentemente.</p>';
+            if(lista.length === 0) contLista.innerHTML = '<p style="padding:20px; color:#aaa;">Sua lista está vazia.</p>';
+            
+            hist.forEach(m => contHist.appendChild(criarCardItemHTML(m)));
+            lista.forEach(m => contLista.appendChild(criarCardItemHTML(m)));
+        }
+
+        function criarCardItemHTML(m) {
+            const imgUrl = m.poster_path ? `https://image.tmdb.org/t/p/w400${m.poster_path}` : 'https://via.placeholder.com/300x450?text=SixtenX';
+            const item = document.createElement('div');
+            item.className = 'item';
+            item.setAttribute('onmouseenter', `carregarClassificacao(${m.id}, '${m.tipo}', this)`);
+            item.innerHTML = `
+                <img src="${imgUrl}" loading="lazy">
+                <div class="info-hover">
+                    <h3>${m.nome}</h3>
+                    <div style="display:flex; align-items:center; gap:8px;">
+                        <p class="rating">⭐ ${m.nota}</p>
+                        <span class="age-rating" data-loaded="false" style="display:none;">⏳</span>
+                    </div>
+                    <p>Ano: ${m.ano}</p>
+                </div>`;
+            const nomeEscapado = m.nome.replace(/'/g, "\\'").replace(/"/g, "&quot;");
+            item.onclick = () => abrirDetalhes(m.id, m.tipo, nomeEscapado);
+            return item;
+        }
+
+        async function carregarClassificacao(id, tipo, elemento) {
+            const ageSpan = elemento.querySelector('.age-rating');
+            if(ageSpan.getAttribute('data-loaded') === 'true') return;
+            ageSpan.setAttribute('data-loaded', 'true');
+            try {
+                let classificacao = 'N/I';
+                if(tipo === 'movie') {
+                    const res = await fetch(`https://api.themoviedb.org/3/movie/${id}/release_dates?api_key=${API_KEY}`);
+                    const data = await res.json();
+                    const br = data.results?.find(r => r.iso_3166_1 === 'BR');
+                    if(br && br.release_dates.length > 0) classificacao = br.release_dates.find(d => d.certification)?.certification || 'N/I';
+                } else {
+                    const res = await fetch(`https://api.themoviedb.org/3/tv/${id}/content_ratings?api_key=${API_KEY}`);
+                    const data = await res.json();
+                    const br = data.results?.find(r => r.iso_3166_1 === 'BR');
+                    if(br && br.rating) classificacao = br.rating;
+                }
+                if(classificacao === 'L') classificacao = 'Livre';
+                if(!classificacao) classificacao = 'N/I';
+                ageSpan.innerText = classificacao; ageSpan.style.display = 'inline-block';
+                
+                if(classificacao === 'Livre') { ageSpan.style.background = '#0a8f08'; } 
+                else if(classificacao === '10') { ageSpan.style.background = '#0f7dc2'; }
+                else if(classificacao === '12') { ageSpan.style.background = '#f2c900'; ageSpan.style.color = '#000';}
+                else if(classificacao === '14') { ageSpan.style.background = '#e65c00'; }
+                else if(classificacao === '16') { ageSpan.style.background = '#d90000'; }
+                else if(classificacao === '18' || classificacao === '18 Anos') { ageSpan.style.background = '#000000'; ageSpan.innerText = '18'; }
+            } catch(e) { ageSpan.innerText = 'N/I'; }
+        }
+
+        // ════════ PLAYER DE VÍDEO ════════
+        function abrirVOD(id, tipo, nome) {
+            document.getElementById('playerModal').style.display = 'flex';
+            document.getElementById('nomeNoPlayer').innerText = "🎬 " + nome;
+            const iframe = document.getElementById('playerIframe');
+            iframe.src = ''; iframe.style.display = 'block';
+
+            if (tipo === 'movie') {
+                iframe.src = `https://myembed.biz/filme/${id}`;
+                document.getElementById('controlesTv').style.display = 'none';
+            } else {
+                document.getElementById('controlesTv').style.display = 'block';
+                document.getElementById('interfaceSerie').style.display = 'block';
+                document.getElementById('btnProximo').style.display = 'block';
+                serieAtual.id = id; carregarTemporadas(id);
+            }
+        }
+
+        async function carregarTemporadas(id) {
+            const res = await fetch(`https://api.themoviedb.org/3/tv/${id}?api_key=${API_KEY}&language=pt-BR`);
+            const data = await res.json();
+            const sel = document.getElementById('selectTemp');
+            sel.innerHTML = '';
+            let primeiraTemporadaValida = 1;
+            data.seasons.forEach(s => { 
+                if(s.season_number > 0) {
+                    if (sel.innerHTML === '') primeiraTemporadaValida = s.season_number;
+                    sel.innerHTML += `<option value="${s.season_number}">Temporada ${s.season_number}</option>`; 
+                }
+            });
+            sel.onchange = () => carregarEps(id, sel.value);
+            carregarEps(id, primeiraTemporadaValida);
+        }
+
+        async function carregarEps(id, nTemp) {
+            const res = await fetch(`https://api.themoviedb.org/3/tv/${id}/season/${nTemp}?api_key=${API_KEY}&language=pt-BR`);
+            const data = await res.json();
+            serieAtual.totalEps = data.episodes.length;
+            const lista = document.getElementById('listaEps');
+            lista.innerHTML = '';
+            data.episodes.forEach(ep => {
+                const div = document.createElement('div');
+                div.className = 'ep-card' + (ep.episode_number === 1 ? ' ativo' : '');
+                div.innerText = `E${ep.episode_number} - ${ep.name}`;
+                div.onclick = () => playEp(id, nTemp, ep.episode_number);
+                lista.appendChild(div);
+            });
+            playEp(id, nTemp, 1);
+        }
+
+        function playEp(id, t, e) {
+            serieAtual.temp = t; serieAtual.ep = e;
+            document.getElementById('playerIframe').src = `https://myembed.biz/serie/${id}/${t}/${e}`;
+            document.querySelectorAll('.ep-card').forEach((card, idx) => card.classList.toggle('ativo', idx === (e - 1)));
+        }
+
+        function proximoEp() {
+            if (serieAtual.ep < serieAtual.totalEps) {
+                serieAtual.ep++; playEp(serieAtual.id, serieAtual.temp, serieAtual.ep);
+            } else { alert("Último episódio desta temporada!"); }
+        }
+
+        function fecharPlayer() { 
+            document.getElementById('playerModal').style.display = 'none'; 
+            document.getElementById('playerIframe').src = ''; 
+        }
+
+    </script>
+</body>
+</html>
